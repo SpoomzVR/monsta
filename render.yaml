@@ -1,0 +1,11 @@
+# One-click online server for Monsta on Render (free plan).
+# Open https://render.com/deploy?repo=https://github.com/SpoomzVR/monsta and press Apply.
+services:
+  - type: web
+    name: monsta-server
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /health
