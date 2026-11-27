@@ -2,7 +2,7 @@
 // Run locally with "node server.js", or deploy it (e.g. on Render as a Web Service: start command "node server.js").
 const http=require('http'),crypto=require('crypto');
 const PORT=process.env.PORT||8080;
-const OWNER_HASH='ce6bb9fe18f6bfb8d46d7e3452c49662847494a22c32ed1c7672b3c752001420';   // sha256('monsta-owner:'+owner code); the code itself is never stored here
+const OWNER_HASH='37f7d89fc3152976c99be3028ebe01785ac98c0820e6eb0eb9dcd48e6da00a2c';   // sha256('monsta-owner:'+owner code); the code itself is never stored here
 const MAX_PLAYERS=10,ROUND_SECS=180,HEAD_START=10;
 const isOwner=k=>typeof k==='string'&&k.length<40&&crypto.createHash('sha256').update('monsta-owner:'+k.toUpperCase()).digest('hex')===OWNER_HASH;
 
@@ -58,7 +58,7 @@ function startRound(L,map,by){if(L.round||L.players.size<2){sendTo(by,{t:'note',
   const n=ids.length>=6?2:1,now=Date.now();
   L.map=map==='back'?'back':'lab';
   L.round={map:L.map,monsters:ids.slice(0,n),out:new Set(),releaseAt:now+HEAD_START*1000,endsAt:now+(HEAD_START+ROUND_SECS)*1000};
-  for(const p of L.players.values()){p.monster=L.round.monsters.includes(p.id);p.out=false}
+  for(const p of L.players.values()){p.monster=L.round.monsters.includes(p.id);p.out=false;p.maimed=null}
   bcast(L,{t:'round',r:roundInfo(L)});
   L.round.timer=setTimeout(()=>endRound(L,'monkeys'),(HEAD_START+ROUND_SECS)*1000)}
 function checkRound(L){const R=L.round;if(!R)return;
@@ -88,7 +88,9 @@ function onMessage(p,s){let m;try{m=JSON.parse(s)}catch(e){return}if(!m||typeof 
     case 'ban':{if(!L||!p.owner)return;const q=L.players.get(m.id);if(!q||q===p)return;bans.set(q.dev,Date.now()+86400000);sendTo(q,{t:'banned',until:bans.get(q.dev)});leave(q);setTimeout(()=>q.c.close(),500);break}
     case 'startRound':{if(L)startRound(L,m.map,p);break}
     case 'catch':{if(!L||!L.round||!p.monster||Date.now()<L.round.releaseAt)return;const v=L.players.get(m.id);if(!v||v.monster||L.round.out.has(v.id))return;
-      L.round.out.add(v.id);v.out=true;bcast(L,{t:'caught',id:v.id,by:p.id,d:m.d});checkRound(L);break}}}
+      const how=typeof m.how==='string'&&/^(head|half|arm0|arm1)$/.test(m.how)?m.how:'half';
+      if(how.startsWith('arm')){v.maimed=v.maimed||{};if(v.maimed[how])return;v.maimed[how]=1;bcast(L,{t:'maim',id:v.id,by:p.id,how});break}   // an arm torn off: they lose it but keep playing
+      L.round.out.add(v.id);v.out=true;bcast(L,{t:'caught',id:v.id,by:p.id,how,d:m.d});checkRound(L);break}}}
 
 const server=http.createServer((req,res)=>{
   res.setHeader('Access-Control-Allow-Origin','*');
