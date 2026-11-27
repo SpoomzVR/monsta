@@ -88,7 +88,7 @@ function onMessage(p,s){let m;try{m=JSON.parse(s)}catch(e){return}if(!m||typeof 
     case 'ban':{if(!L||!p.owner)return;const q=L.players.get(m.id);if(!q||q===p)return;bans.set(q.dev,Date.now()+86400000);sendTo(q,{t:'banned',until:bans.get(q.dev)});leave(q);setTimeout(()=>q.c.close(),500);break}
     case 'startRound':{if(L)startRound(L,m.map,p);break}
     case 'catch':{if(!L||!L.round||!p.monster||Date.now()<L.round.releaseAt)return;const v=L.players.get(m.id);if(!v||v.monster||L.round.out.has(v.id))return;
-      const how=typeof m.how==='string'&&/^(head|half|arm0|arm1)$/.test(m.how)?m.how:'half';
+      const how=typeof m.how==='string'&&/^(head|half|split|arm0|arm1)$/.test(m.how)?m.how:'half';
       if(how.startsWith('arm')){v.maimed=v.maimed||{};if(v.maimed[how])return;v.maimed[how]=1;bcast(L,{t:'maim',id:v.id,by:p.id,how});break}   // an arm torn off: they lose it but keep playing
       L.round.out.add(v.id);v.out=true;bcast(L,{t:'caught',id:v.id,by:p.id,how,d:m.d});checkRound(L);break}}}
 
